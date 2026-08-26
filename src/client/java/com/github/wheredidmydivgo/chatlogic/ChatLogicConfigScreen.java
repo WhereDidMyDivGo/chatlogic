@@ -23,6 +23,8 @@ public final class ChatLogicConfigScreen extends Screen {
     private ButtonWidget openCfgBtn;
     private ButtonWidget addTriggerBtn;
     private ButtonWidget doneBtn;
+    private TextFieldWidget searchField;
+    private String searchQuery = "";
 
     private final List<TriggerRow> triggerRows = new ArrayList<>();
     private int triggersScrollPx = 0;
@@ -78,6 +80,18 @@ public final class ChatLogicConfigScreen extends Screen {
                 .build();
         addDrawableChild(addTriggerBtn);
 
+            int searchWidth = Math.min(140, Math.max(40, this.width - 20));
+            searchField = new TextFieldWidget(textRenderer, this.width - searchWidth - 10, TOP_BAR_Y, searchWidth, BTN_H, Text.literal("Search triggers"));
+            searchField.setMaxLength(256);
+            searchField.setText(searchQuery);
+            searchField.setPlaceholder(Text.literal("Search triggers"));
+            searchField.setChangedListener(value -> {
+                searchQuery = value;
+                triggersScrollPx = 0;
+                rebuildTriggerRows();
+            });
+            addDrawableChild(searchField);
+
         doneBtn = ButtonWidget.builder(ScreenTexts.DONE, b -> close())
                 .dimensions(this.width / 2 - 50, this.height - 26, 100, 20)
                 .build();
@@ -101,7 +115,12 @@ public final class ChatLogicConfigScreen extends Screen {
         ChatLogicConfig cfg = ConfigStore.CONFIG;
         if (cfg.triggers == null) cfg.triggers = new ArrayList<>();
 
+        String query = searchQuery.trim().toLowerCase(java.util.Locale.ROOT);
         for (int i = 0; i < cfg.triggers.size(); i++) {
+            TriggerConfig trigger = cfg.triggers.get(i);
+            String match = trigger == null || trigger.match == null ? "" : trigger.match;
+            if (!query.isEmpty() && !match.toLowerCase(java.util.Locale.ROOT).contains(query)) continue;
+
             TriggerRow row = new TriggerRow(i);
             triggerRows.add(row);
             addDrawableChild(row.title);
@@ -163,7 +182,7 @@ public final class ChatLogicConfigScreen extends Screen {
             row.title.setWidth(titleW);
             row.title.setHeight(16);
 
-            TriggerConfig t = safeTrigger(i);
+            TriggerConfig t = safeTrigger(row.index);
             String title = "";
             if (t != null) {
                 String m = safe(t.match).trim();
