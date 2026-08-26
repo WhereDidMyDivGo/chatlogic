@@ -402,6 +402,14 @@ public final class ChatLogicConfigScreen extends Screen {
             });
             addDrawableChild(maxSlider);
 
+            CyclingButtonWidget<Boolean> randomizeResponsesBtn = CyclingButtonWidget.onOffBuilder(t.randomize)
+                    .build(140, this.height - 26, 180, 20, Text.literal("Random responses"), (btn, v) -> {
+                        TriggerConfig tt = trigger();
+                        if (tt != null) tt.randomize = v;
+                        ConfigStore.save();
+                    });
+            addDrawableChild(randomizeResponsesBtn);
+
             addRespBtn = ButtonWidget.builder(Text.literal("Add response"), b -> {
                         TriggerConfig tt = trigger();
                         if (tt == null) return;

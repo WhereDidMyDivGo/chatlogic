@@ -11,6 +11,7 @@ import static net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.lit
 
 import java.util.List;
 import java.util.Random;
+import java.util.ArrayList;
 
 public class ChatLogicClient implements ClientModInitializer {
 
@@ -82,8 +83,12 @@ public class ChatLogicClient implements ClientModInitializer {
         int delay = min + RNG.nextInt((max - min) + 1);
 
         if (selected.responses == null || selected.responses.isEmpty()) return;
-        String response = selected.responses.get(RNG.nextInt(selected.responses.size()));
-        if (response == null) return;
+        List<String> responses = new ArrayList<>();
+        if (selected.randomize) {
+            responses.add(selected.responses.get(RNG.nextInt(selected.responses.size())));
+        } else {
+            responses.addAll(selected.responses);
+        }
 
         new Thread(() -> {
                 try { Thread.sleep(delay); } catch (InterruptedException ignored) {}
@@ -92,13 +97,16 @@ public class ChatLogicClient implements ClientModInitializer {
                 if (client.player == null || client.getNetworkHandler() == null) return;
 
                 client.execute(() -> {
-                    String out = response.trim();
-                    if (out.isEmpty()) return;
+                    for (String response : responses) {
+                        if (response == null) continue;
+                        String out = response.trim();
+                        if (out.isEmpty()) continue;
 
-                    if (out.startsWith("/")) {
-                        client.player.networkHandler.sendChatCommand(out.substring(1));
-                    } else {
-                        client.player.networkHandler.sendChatMessage(out);
+                        if (out.startsWith("/")) {
+                            client.player.networkHandler.sendChatCommand(out.substring(1));
+                        } else {
+                            client.player.networkHandler.sendChatMessage(out);
+                        }
                     }
                 });
             }, "chatlogic-delay").start();

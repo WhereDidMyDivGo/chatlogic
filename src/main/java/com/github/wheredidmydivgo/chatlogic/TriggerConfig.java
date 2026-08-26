@@ -5,6 +5,7 @@ import java.util.List;
 
 public final class TriggerConfig {
     public boolean enabled = true;
+    public boolean randomize = true;
     public String match = "";
     public int delayMin = 0;
     public int delayMax = 5000;

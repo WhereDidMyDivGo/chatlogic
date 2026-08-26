@@ -70,6 +70,13 @@ public final class ChatLogicConfig {
                     t.enabled = true;
                 }
 
+                JsonElement randomizeEl = to.get("randomize");
+                if (randomizeEl != null && randomizeEl.isJsonPrimitive() && randomizeEl.getAsJsonPrimitive().isBoolean()) {
+                    t.randomize = randomizeEl.getAsBoolean();
+                } else {
+                    t.randomize = true;
+                }
+
                 JsonElement tm = to.get("match");
                 if (tm != null && tm.isJsonPrimitive() && tm.getAsJsonPrimitive().isString()) {
                     t.match = tm.getAsString();
@@ -120,6 +127,7 @@ public final class ChatLogicConfig {
 
                     JsonObject to = new JsonObject();
                     to.addProperty("enabled", t.enabled);
+                    to.addProperty("randomize", t.randomize);
                     to.addProperty("match", t.match == null ? "" : t.match);
                     to.addProperty("delayMin", clampInt(t.delayMin, 0, 5000));
                     to.addProperty("delayMax", clampInt(t.delayMax, 0, 5000));
