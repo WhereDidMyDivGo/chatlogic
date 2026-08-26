@@ -22,6 +22,10 @@
     "fabric-api": "*"
   },
 
+  "suggests": {
+    "modmenu": "*"
+  },
+
   "custom": {
     "modmenu": {
       "links": {

@@ -10,12 +10,20 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 public final class ConfigStore {
-    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("chatlogic.json");
+
+    private static final Gson GSON = new GsonBuilder()
+            .setPrettyPrinting()
+            .registerTypeAdapter(ChatLogicConfig.class, new ChatLogicConfig.Adapter())
+            .create();
 
     public static ChatLogicConfig CONFIG = new ChatLogicConfig();
 
     private ConfigStore() {}
+
+    public static Path getFilePath() {
+        return FILE;
+    }
 
     public static void load() {
         if (!Files.exists(FILE)) {
@@ -35,7 +43,7 @@ public final class ConfigStore {
     public static void save() {
         try {
             Files.createDirectories(FILE.getParent());
-            String json = GSON.toJson(CONFIG);
+            String json = GSON.toJson(CONFIG, ChatLogicConfig.class);
             Files.writeString(FILE, json, StandardCharsets.UTF_8);
         } catch (IOException ignored) {}
     }
