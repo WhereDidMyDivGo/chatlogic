@@ -2,6 +2,8 @@ package com.github.wheredidmydivgo.chatlogic;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonParser;
 import net.fabricmc.loader.api.FabricLoader;
 
 import java.io.IOException;
@@ -32,8 +34,15 @@ public final class ConfigStore {
         }
         try {
             String json = Files.readString(FILE, StandardCharsets.UTF_8);
+            JsonElement source = JsonParser.parseString(json);
+            boolean migrated = source.isJsonObject()
+                    && !source.getAsJsonObject().has("triggers")
+                    && source.getAsJsonObject().has("rules");
             ChatLogicConfig loaded = GSON.fromJson(json, ChatLogicConfig.class);
-            if (loaded != null) CONFIG = loaded;
+            if (loaded != null) {
+                CONFIG = loaded;
+                if (migrated) save();
+            }
         } catch (Exception e) {
             CONFIG = new ChatLogicConfig();
             save();

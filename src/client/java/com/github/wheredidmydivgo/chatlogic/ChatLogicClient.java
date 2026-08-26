@@ -44,7 +44,7 @@ public class ChatLogicClient implements ClientModInitializer {
         if (cfg == null || !cfg.enabled) return;
 
         String msg = message.getString();
-        List<TriggerConfig> triggers = cfg.trigger;
+        List<TriggerConfig> triggers = cfg.triggers;
         if (triggers == null || triggers.isEmpty()) return;
 
         for (TriggerConfig t : triggers) {

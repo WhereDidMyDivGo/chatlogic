@@ -44,7 +44,7 @@ public final class ChatLogicConfigScreen extends Screen {
     @Override
     protected void init() {
         ChatLogicConfig cfg = ConfigStore.CONFIG;
-        if (cfg.trigger == null) cfg.trigger = new ArrayList<>();
+        if (cfg.triggers == null) cfg.triggers = new ArrayList<>();
 
         globalEnabledBtn = CyclingButtonWidget.onOffBuilder(cfg.enabled)
                 .build(10, TOP_BAR_Y, 120, BTN_H, Text.literal("Enabled"), (btn, v) -> {
@@ -68,8 +68,8 @@ public final class ChatLogicConfigScreen extends Screen {
                     t.delayMin = 100;
                     t.delayMax = 1000;
 
-                    int newIndex = cfg.trigger.size();
-                    cfg.trigger.add(t);
+                    int newIndex = cfg.triggers.size();
+                    cfg.triggers.add(t);
                     ConfigStore.save();
 
                     MinecraftClient.getInstance().setScreen(new TriggerEditScreen(this, newIndex));
@@ -99,9 +99,9 @@ public final class ChatLogicConfigScreen extends Screen {
         triggerRows.clear();
 
         ChatLogicConfig cfg = ConfigStore.CONFIG;
-        if (cfg.trigger == null) cfg.trigger = new ArrayList<>();
+        if (cfg.triggers == null) cfg.triggers = new ArrayList<>();
 
-        for (int i = 0; i < cfg.trigger.size(); i++) {
+        for (int i = 0; i < cfg.triggers.size(); i++) {
             TriggerRow row = new TriggerRow(i);
             triggerRows.add(row);
             addDrawableChild(row.title);
@@ -199,10 +199,10 @@ public final class ChatLogicConfigScreen extends Screen {
 
     private void deleteTrigger(int index) {
         ChatLogicConfig cfg = ConfigStore.CONFIG;
-        if (cfg.trigger == null) return;
-        if (index < 0 || index >= cfg.trigger.size()) return;
+        if (cfg.triggers == null) return;
+        if (index < 0 || index >= cfg.triggers.size()) return;
 
-        cfg.trigger.remove(index);
+        cfg.triggers.remove(index);
         ConfigStore.save();
 
         rebuildTriggerRows();
@@ -248,9 +248,9 @@ public final class ChatLogicConfigScreen extends Screen {
 
     private TriggerConfig safeTrigger(int index) {
         ChatLogicConfig cfg = ConfigStore.CONFIG;
-        if (cfg.trigger == null) return null;
-        if (index < 0 || index >= cfg.trigger.size()) return null;
-        return cfg.trigger.get(index);
+        if (cfg.triggers == null) return null;
+        if (index < 0 || index >= cfg.triggers.size()) return null;
+        return cfg.triggers.get(index);
     }
 
     private static String safe(String s) {
@@ -342,9 +342,9 @@ public final class ChatLogicConfigScreen extends Screen {
 
         private TriggerConfig trigger() {
             ChatLogicConfig cfg = ConfigStore.CONFIG;
-            if (cfg.trigger == null) return null;
-            if (index < 0 || index >= cfg.trigger.size()) return null;
-            return cfg.trigger.get(index);
+            if (cfg.triggers == null) return null;
+            if (index < 0 || index >= cfg.triggers.size()) return null;
+            return cfg.triggers.get(index);
         }
 
         @Override
@@ -567,7 +567,7 @@ public final class ChatLogicConfigScreen extends Screen {
             TriggerConfig t = trigger();
             if (t != null && (t.match == null || t.match.trim().isEmpty())
                     && (t.responses == null || t.responses.stream().allMatch(response -> response == null || response.trim().isEmpty()))) {
-                ConfigStore.CONFIG.trigger.remove(index);
+                ConfigStore.CONFIG.triggers.remove(index);
             }
             ConfigStore.save();
             MinecraftClient.getInstance().setScreen(parent);

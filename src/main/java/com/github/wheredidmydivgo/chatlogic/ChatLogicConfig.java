@@ -7,10 +7,10 @@ import java.util.List;
 
 public final class ChatLogicConfig {
     public boolean enabled = true;
-    public List<TriggerConfig> trigger = new ArrayList<>();
+    public List<TriggerConfig> triggers = new ArrayList<>();
 
     public ChatLogicConfig() {
-        if (trigger.isEmpty()) {
+        if (triggers.isEmpty()) {
             TriggerConfig t = new TriggerConfig();
             t.enabled = true;
             t.match = "joined the game";
@@ -20,7 +20,7 @@ public final class ChatLogicConfig {
             t.responses.add("hello fellow organism");
             t.delayMin = 100;
             t.delayMax = 1500;
-            trigger.add(t);
+            triggers.add(t);
         }
     }
 
@@ -28,7 +28,7 @@ public final class ChatLogicConfig {
         @Override
         public ChatLogicConfig deserialize(JsonElement json, Type typeOfT, JsonDeserializationContext ctx) throws JsonParseException {
             ChatLogicConfig cfg = new ChatLogicConfig();
-            cfg.trigger.clear();
+            cfg.triggers.clear();
 
             if (json == null || !json.isJsonObject()) {
                 return cfg;
@@ -43,8 +43,16 @@ public final class ChatLogicConfig {
                 cfg.enabled = true;
             }
 
-            JsonElement arrEl = obj.get("trigger");
+            JsonElement arrEl = obj.get("triggers");
             if (arrEl == null || !arrEl.isJsonArray()) {
+                JsonElement legacyRules = obj.get("rules");
+                if (legacyRules != null && legacyRules.isJsonArray()) {
+                    for (JsonElement rule : legacyRules.getAsJsonArray()) {
+                        if (rule == null || !rule.isJsonPrimitive() || !rule.getAsJsonPrimitive().isString()) continue;
+                        TriggerConfig migrated = parseLegacyRule(rule.getAsString());
+                        if (migrated != null) cfg.triggers.add(migrated);
+                    }
+                }
                 return cfg;
             }
 
@@ -94,7 +102,7 @@ public final class ChatLogicConfig {
 
                 if (t.match.trim().isEmpty()) continue;
 
-                cfg.trigger.add(t);
+                cfg.triggers.add(t);
             }
 
             return cfg;
@@ -106,8 +114,8 @@ public final class ChatLogicConfig {
             obj.addProperty("enabled", src != null && src.enabled);
 
             JsonArray arr = new JsonArray();
-            if (src != null && src.trigger != null) {
-                for (TriggerConfig t : src.trigger) {
+            if (src != null && src.triggers != null) {
+                for (TriggerConfig t : src.triggers) {
                     if (t == null) continue;
 
                     JsonObject to = new JsonObject();
@@ -129,8 +137,50 @@ public final class ChatLogicConfig {
                 }
             }
 
-            obj.add("trigger", arr);
+            obj.add("triggers", arr);
             return obj;
+        }
+
+        private static TriggerConfig parseLegacyRule(String line) {
+            String value = line == null ? "" : line.trim();
+            if (value.isEmpty()) return null;
+
+            String[] parts = value.split("->", 2);
+            if (parts.length != 2) return null;
+
+            String match = parts[0].trim();
+            String right = parts[1].trim();
+            int at = right.lastIndexOf('@');
+            if (at < 0) return null;
+
+            String responsePart = right.substring(0, at).trim();
+            String[] delays = right.substring(at + 1).trim().split("-", 2);
+            if (delays.length != 2) return null;
+
+            int min = clampInt(parseLegacyInt(delays[0].trim(), 0), 0, 5000);
+            int max = clampInt(parseLegacyInt(delays[1].trim(), 0), 0, 5000);
+            if (max < min) {
+                int swap = min;
+                min = max;
+                max = swap;
+            }
+
+            List<String> responses = new ArrayList<>();
+            for (String response : responsePart.split("\\|")) {
+                String trimmed = response.trim();
+                if (!trimmed.isEmpty()) responses.add(trimmed);
+            }
+            if (match.isEmpty() || responses.isEmpty()) return null;
+
+            return new TriggerConfig(match, responses, min, max);
+        }
+
+        private static int parseLegacyInt(String value, int fallback) {
+            try {
+                return Integer.parseInt(value);
+            } catch (Exception ignored) {
+                return fallback;
+            }
         }
 
         private static int getIntSafe(JsonElement e, int fallback) {
