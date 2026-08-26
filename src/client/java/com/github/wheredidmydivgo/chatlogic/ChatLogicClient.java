@@ -52,32 +52,40 @@ public class ChatLogicClient implements ClientModInitializer {
         List<TriggerConfig> triggers = cfg.triggers;
         if (triggers == null || triggers.isEmpty()) return;
 
+        TriggerConfig selected = null;
+        String selectedMatch = "";
         for (TriggerConfig t : triggers) {
             if (t == null || !t.enabled) continue;
 
             String match = t.match == null ? "" : t.match;
-            if (match.isEmpty()) continue;
-            if (!msg.contains(match)) continue;
-
-            long now = System.currentTimeMillis();
-            if (now - lastFire < 250) return;
-            lastFire = now;
-
-            int min = clamp(t.delayMin, 0, 5000);
-            int max = clamp(t.delayMax, 0, 5000);
-            if (max < min) {
-                int x = min;
-                min = max;
-                max = x;
+            if (match.isEmpty() || !msg.contains(match)) continue;
+            if (match.length() > selectedMatch.length()) {
+                selected = t;
+                selectedMatch = match;
             }
+        }
 
-            int delay = min + RNG.nextInt((max - min) + 1);
+        if (selected == null) return;
 
-            if (t.responses == null || t.responses.isEmpty()) return;
-            String response = t.responses.get(RNG.nextInt(t.responses.size()));
-            if (response == null) return;
+        long now = System.currentTimeMillis();
+        if (now - lastFire < 250) return;
+        lastFire = now;
 
-            new Thread(() -> {
+        int min = clamp(selected.delayMin, 0, 5000);
+        int max = clamp(selected.delayMax, 0, 5000);
+        if (max < min) {
+            int x = min;
+            min = max;
+            max = x;
+        }
+
+        int delay = min + RNG.nextInt((max - min) + 1);
+
+        if (selected.responses == null || selected.responses.isEmpty()) return;
+        String response = selected.responses.get(RNG.nextInt(selected.responses.size()));
+        if (response == null) return;
+
+        new Thread(() -> {
                 try { Thread.sleep(delay); } catch (InterruptedException ignored) {}
 
                 MinecraftClient client = MinecraftClient.getInstance();
@@ -94,9 +102,6 @@ public class ChatLogicClient implements ClientModInitializer {
                     }
                 });
             }, "chatlogic-delay").start();
-
-            return;
-        }
     }
 
     private static int clamp(int v, int min, int max) {
