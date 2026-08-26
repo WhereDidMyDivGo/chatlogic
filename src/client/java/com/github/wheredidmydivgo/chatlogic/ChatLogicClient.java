@@ -26,6 +26,11 @@ public class ChatLogicClient implements ClientModInitializer {
                 client.execute(() -> client.setScreen(ChatLogicConfigScreen.create(parent)));
                 return 1;
             })
+            .then(literal("reload").executes(context -> {
+                ConfigStore.load();
+                context.getSource().sendFeedback(Text.literal("ChatLogic config reloaded."));
+                return 1;
+            }))
         ));
 
         ClientReceiveMessageEvents.ALLOW_CHAT.register((message, signedMessage, sender, params, receptionTimestamp) -> {
